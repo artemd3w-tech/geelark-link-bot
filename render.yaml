@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: geelark-link-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 app:app
+    healthCheckPath: /health
+    envVars:
+      - key: ADMIN_TELEGRAM_ID
+        value: "8352858435"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: LINK_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
