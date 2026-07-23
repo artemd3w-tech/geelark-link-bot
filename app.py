@@ -138,6 +138,7 @@ def webhook(secret: str):
     chat_id = (message.get("chat") or {}).get("id")
     sender_id = (message.get("from") or {}).get("id")
     text = (message.get("text") or "").strip()
+    parse_mode = None
     if not chat_id:
         return jsonify(ok=True)
     if str(sender_id) != str(ADMIN_ID):
@@ -150,11 +151,21 @@ def webhook(secret: str):
         data, signature = encode_link(text)
         origin = request.url_root.rstrip("/")
         page_url = f"{origin}/open?d={data}&s={signature}"
-        reply = f"Готово:\n{shorten_url(page_url)}"
-    telegram(
-        "sendMessage",
-        {"chat_id": chat_id, "text": reply, "disable_web_page_preview": True},
-    )
+        short_url = shorten_url(page_url)
+        if short_url == page_url:
+            safe_page_url = html.escape(page_url, quote=True)
+            reply = f'Готово:\n<a href="{safe_page_url}">Открыть сайт</a>'
+            parse_mode = "HTML"
+        else:
+            reply = f"Готово:\n{short_url}"
+    payload = {
+        "chat_id": chat_id,
+        "text": reply,
+        "disable_web_page_preview": True,
+    }
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
+    telegram("sendMessage", payload)
     return jsonify(ok=True)
 
 
