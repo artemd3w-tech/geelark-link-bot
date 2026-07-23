@@ -72,6 +72,23 @@ def telegram(method: str, payload: dict):
     return response.json()
 
 
+def shorten_url(long_url: str) -> str:
+    try:
+        response = requests.post(
+            "https://is.gd/create.php",
+            data={"format": "simple", "url": long_url},
+            headers={"User-Agent": "GeeLark-Link-Bot/1.0"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        short_url = response.text.strip()
+        if short_url.startswith("https://is.gd/"):
+            return short_url
+    except requests.RequestException:
+        pass
+    return long_url
+
+
 @app.get("/")
 def home():
     return page(
@@ -132,7 +149,8 @@ def webhook(secret: str):
     else:
         data, signature = encode_link(text)
         origin = request.url_root.rstrip("/")
-        reply = f"Готово:\n{origin}/open?d={data}&s={signature}"
+        page_url = f"{origin}/open?d={data}&s={signature}"
+        reply = f"Готово:\n{shorten_url(page_url)}"
     telegram(
         "sendMessage",
         {"chat_id": chat_id, "text": reply, "disable_web_page_preview": True},
