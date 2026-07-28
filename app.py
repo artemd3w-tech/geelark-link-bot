@@ -11,11 +11,6 @@ from flask import Flask, abort, jsonify, request
 
 app = Flask(__name__)
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-ADMIN_IDS = {
-    value.strip()
-    for value in os.getenv("ADMIN_TELEGRAM_ID", "8352858435").split(",")
-    if value.strip()
-}
 LINK_SECRET = os.getenv("LINK_SECRET", "")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
 
@@ -140,14 +135,11 @@ def webhook(secret: str):
     update = request.get_json(silent=True) or {}
     message = update.get("message") or {}
     chat_id = (message.get("chat") or {}).get("id")
-    sender_id = (message.get("from") or {}).get("id")
     text = (message.get("text") or "").strip()
     parse_mode = None
     if not chat_id:
         return jsonify(ok=True)
-    if str(sender_id) not in ADMIN_IDS:
-        reply = "У этого бота закрытый доступ."
-    elif text in {"/start", "/help"}:
+    if text.startswith("/start") or text == "/help":
         reply = "Пришли HTTPS-ссылку GeeLark. Я создам страницу с кнопкой перехода."
     elif not valid_url(text):
         reply = "Нужна корректная ссылка, начинающаяся с https://"
